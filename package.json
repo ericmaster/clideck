@@ -1,49 +1,61 @@
 {
   "name": "clideck",
-  "version": "1.31.27",
-  "description": "One screen for all your AI coding agents — run, monitor, and manage multiple CLI agents from a single browser tab",
-  "main": "server.js",
+  "version": "2.6.0",
+  "description": "Run AI agents from different providers, let them work with you and each other, and view their work in one place",
+  "main": "src/server.js",
   "bin": {
     "clideck": "bin/clideck.js"
   },
-  "scripts": {
-    "start": "node server.js",
-    "build:css": "tailwindcss -i src/input.css -o public/tailwind.css --minify",
-    "prepublishOnly": "npm run build:css",
-    "smoke:providers": "node tests/providers/run.js",
-    "smoke:menu": "node tests/providers/menu-detection.test.js"
-  },
-  "keywords": [
-    "terminal",
-    "cli",
-    "ai",
-    "agent",
-    "claude",
-    "codex",
-    "gemini",
-    "opencode",
-    "dashboard",
-    "multiplexer",
-    "xterm"
+  "files": [
+    "bin/",
+    "src/",
+    "public/",
+    "plugin-sdk/",
+    "plugins/emoji/",
+    "plugins/git-diff/",
+    "plugins/supertonic/",
+    "plugins/smart-dictation/",
+    "PLUGIN-SDK.md",
+    "SESSION-BACKUP.md",
+    "SESSION-ARCHIVE.md",
+    "UPGRADING.md"
   ],
+  "scripts": {
+    "start": "node bin/clideck.js",
+    "smoke": "node smoke.js",
+    "smoke:codex": "node smoke-codex.js",
+    "smoke:gemini": "node smoke-gemini.js",
+    "smoke:opencode": "node smoke-opencode.js",
+    "smoke:pi": "node smoke-pi.js",
+    "smoke:menu": "node smoke-menu.js",
+    "smoke:multi": "node smoke-multi.js",
+    "smoke:ask": "node smoke-ask.js",
+    "smoke:resume": "node smoke-resume.js",
+    "smoke:shell": "node smoke-shell.js",
+    "test": "node --test",
+    "test:backend": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@xterm/addon-unicode11": "0.9.0",
+    "@xterm/xterm": "^6.0.0",
+    "mermaid": "12.3.0",
+    "node-pty": "1.2.0-beta.15",
+    "ws": "^8.19.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "author": "Or Kuntzman",
   "license": "MIT",
-  "type": "commonjs",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rustykuntz/clideck.git"
   },
   "homepage": "https://clideck.dev/",
-  "dependencies": {
-    "@xterm/addon-fit": "^0.11.0",
-    "@xterm/xterm": "^6.0.0",
-    "node-pty": "^1.1.0",
-    "ws": "^8.19.0"
+  "bugs": {
+    "url": "https://github.com/rustykuntz/clideck/issues"
   },
-  "devDependencies": {
-    "tailwindcss": "^3.4.19"
-  },
-  "engines": {
-    "node": ">=18"
+  "allowScripts": {
+    "node-pty@1.2.0-beta.15": true
   }
 }

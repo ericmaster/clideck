@@ -1,103 +1,134 @@
-<p align="center">
-  <img src="public/img/clideck-logo-icon.png" width="64" alt="clideck logo">
-</p>
+# clideck
 
-<h1 align="center">clideck</h1>
+A local workspace for CLI agents.
 
-<p align="center">
-  one screen for AI coding agents.
-  <br><br>
-  <a href="https://clideck.dev">Website</a> · <a href="https://docs.clideck.dev">Docs</a> · <a href="https://youtu.be/hICrtjGAeDk">Demo</a> · <a href="https://www.npmjs.com/package/clideck"><img src="https://img.shields.io/npm/v/clideck" alt="npm version"></a>
-</p>
+Run Claude Code, Codex, Gemini CLI, OpenCode, Pi, and shell sessions in one browser
+window. Group them into projects, follow their progress, and pick up conversations
+where you left off. Each session is the agent's actual terminal, with its own
+tools, configuration, and account. Agents can open their work directly in CliDeck
+for you to review as they go.
 
-<!-- TODO: Replace with a ~10 second GIF showing: open clideck,
-     sidebar with multiple agents across projects, click between them,
-     one working one idle. No narration needed. -->
+![CliDeck's terminal workspace with three projects and six agent sessions](public/clideck-workspace.png)
 
-<p align="center">
-  <img src="assets/clideck-themes.jpg" width="720" alt="clideck dashboard">
-</p>
-
-clideck is a local app for running multiple AI coding agents without juggling terminals. Claude Code, Codex, Gemini CLI, OpenCode, and Pi all live in one browser window with a chat-style sidebar, live status, message previews, session resume, and projects to keep things organized. an autopilot routes work between agents automatically, and an E2E encrypted mobile relay gives full control over all agents from a phone.
-
-the main problem with using multiple agents is not starting them. it is managing them. terminals pile up, finished work gets missed, good sessions disappear after a restart. clideck does not sit in the middle rewriting prompts or output - it only watches lightweight status signals from each agent so it can tell which agent is working, which is idle, and which is waiting. everything runs locally, no data leaves your machine.
-
-## Why this exists
-
-Terminal multiplexers are great at panes. clideck is about conversations.
-
-A pane grid is flat. agent work usually is not. projects, previews, timestamps, notifications, resume, and sometimes a bit of routing between specialists all fit more naturally into a chat app layout. it also maps naturally to mobile, so the same mental model works on desktop and phone.
+*Projects and sessions on the left; the selected agent's terminal on the right.*
 
 ## Quick start
 
-```bash
-npm install -g clideck
+Requires **Node.js 22.12+** and an installed agent CLI.
+
+```sh
+npm install -g clideck@2
 clideck
 ```
 
-Open [localhost:4000](http://localhost:4000). Click **+**, pick an agent, start working.
+Open **http://127.0.0.1:4000**, create a project, and add sessions. Mix providers
+as needed. You can also run `npx clideck@2`.
 
-Or just run it once with `npx clideck`. Works on macOS and Windows. Node 18+. Linux: untested - if you try it, [open an issue](https://github.com/rustykuntz/clideck/issues).
+## Working with sessions
 
-If port `4000` is already in use:
+The interface works like a WhatsApp conversation list: message previews, unread
+counts, and activity times let you follow many sessions while working in one.
 
-```bash
-clideck --port 4001
+- **Projects.** Group sessions by working folder; drag them between projects.
+- **Live status.** See who is working, idle, or needs your attention. Browser and
+  sound notifications let you know when work finishes.
+- **Resume and history.** Reopen saved sessions, read earlier conversations, and
+  see when stopped sessions were last used. Back up your setup and restore selected
+  settings, projects or sessions.
+- **Search.** Find sessions and search their conversation text. Conversation
+  History searches the full saved conversation with highlighted matches, and
+  offers Jump to latest when new messages arrive without moving your reading
+  position. Ctrl/Cmd+F in the terminal searches retained scrollback, with
+  highlights that stay visible as you scroll. Filter to unread sessions when
+  catching up.
+- **Task Manager.** See running processes, CPU and memory use, grouped by project
+  and agent. Open the bar-chart button beside Plugins. Filter, expand child
+  processes, and stop a selected job after confirmation. It refreshes only while
+  open and visible; available on macOS and Linux.
+- **Saved prompts.** Type `//` to reuse a prompt. `{{session_name}}` and
+  `{{project_name}}` fill in the current context.
+- **Controls.** Light and dark themes and configurable shortcuts.
+
+## See what agents produce
+
+Agents can create reports, pages, images, and other artifacts and automatically
+open them in CliDeck as part of their work. Results appear in tabs beside the
+terminal, ready for you to inspect and give feedback. Supported previews include:
+
+- Markdown, plain text, logs, JSON, CSV tables, HTML, and PDFs.
+- Images (PNG, JPEG, GIF, WebP) and video (MP4, WebM).
+- Mermaid diagrams, diffs, charts, and test results.
+
+Agents open these with `clideck show`:
+
+```sh
+clideck show report.md
+clideck show demo.html
+clideck show walkthrough.mp4
 ```
 
-## What makes it useful
+They can update the same preview as they revise their work. You can also drop
+files onto the tab strip yourself.
 
-**Live status** - see which agent is working and which is waiting. Status detection for Claude Code, Codex, Gemini CLI, OpenCode, and Pi.
+![A Markdown report open in a CliDeck preview tab beside its terminal tab](public/clideck-output.png)
 
-**Session resume** - close the lid, reopen tomorrow, pick up where things left off. each agent's session ID is captured automatically.
+## Plugins
 
-**Ask another session** - from inside any CliDeck session, an agent can consult another session and get the answer back as command output:
+- **Git Changes** — inspect edits, branches, and worktree comparisons.
+- **Supertonic Voice** — listen to replies or selected text with twelve local voices
+  and quick previews. Automatic reading is enabled per session and waits until you
+  open that session. Tables, code blocks and diagrams get a short spoken cue.
+  The speech model downloads on first use.
+- **Emoji** — emoji support in the terminal.
+- **Smart Dictation** — optional voice input for prompts.
 
-<p align="center">
-  <img src="assets/clideck-ask.png" width="720" alt="One agent asking another session and getting findings back">
-</p>
+You can also build plugins with the [plugin SDK](PLUGIN-SDK.md).
 
-```bash
-clideck agents
-clideck ask --session "Reviewer" --message "Review this output and return findings." --timeout 10m
+## Work as a team
+
+**CliDeck Ask** lets agents send requests to other sessions and receive their
+replies, including across providers. You set the direction and review the results.
+
+In an FPS project, you flag enemy voices that don't fit. The character programmer
+chooses the SFX agent from the team, asks for replacements, and brings the update
+back for you to try.
+
+In a LoRA project, you flag poor results in darker scenes. The training manager
+asks the dataset agent for better examples, retrains, and opens the comparison
+images in CliDeck for your review.
+
+Type `@@` to find sessions such as `@game/sound`. Agents find teammates with
+`clideck agents` and contact them with `clideck ask`.
+
+While you type or paste in a terminal, incoming asks and steering messages are
+refused with a retry message. They become available after four seconds without
+input. This protects active typing; an unfinished draft is not protected after
+that pause. Nothing is queued for automatic delivery.
+
+![An FPS team with map, SFX, visual assets, story, QA, and player agents. Your character programmer chooses SFX for the voice request; SFX replies to the programmer, who brings the update back to you.](public/clideck-teamwork.png)
+
+## Local setup
+
+```sh
+clideck --port 4200
+clideck --data-dir /path/to/clideck-data
+clideck --help
 ```
 
-CliDeck injects the message into the real target terminal, submits it, waits for the target session to finish, then returns the latest response to the caller.
+`CLIDECK_PORT` or `PORT` also sets the port. CliDeck binds to localhost and stores
+its data in `~/.clideck-next` by default. Agent CLIs use their own network connections.
 
-By default, target lookup is limited to the caller's project. For cross-project asks, discover the full address first:
+For development: `npm ci`, `npm test`, then `npm start`.
 
-```bash
-clideck agents --all
-clideck ask "@website/Docs Writer" "Check if the docs mention the new CLI flags." --timeout 15m
-```
+## Coming from v1
 
-If project or session names contain spaces, quote the whole target. The target is another LLM agent, not a fast CLI command, so callers should set both `clideck ask --timeout` and their own shell/tool timeout high enough. If the target session is busy, CliDeck does not queue the message; the caller gets a clear busy response and can retry later or ask another idle session.
+The latest v2 imports legacy sessions, projects, and saved prompts automatically.
+Read [the upgrade notes](UPGRADING.md) before updating; see
+[session backup and recovery](SESSION-BACKUP.md) for restoring saved work.
 
-**Mobile remote** - the agents keep running on the local machine. status, prompts, history, and replies stay available from a phone while away. E2E encrypted, no account needed.
-
-**Native terminals** - each session opens into its real terminal. keys go straight to the agent, nothing sits in the middle.
-
-## Supported agents
-
-Claude Code, Codex, Gemini CLI, OpenCode, Pi, Shell, and any other terminal tool.
-
-## Also
-
-- **Projects** - group sessions, drag and drop
-- **Prompt library** - save reusable prompts, type `//` to paste
-- **Search** - find sessions or scroll through transcripts
-- **Plugins** - server + client API. ships with Voice Input, Trim Clip, and Autopilot. build your own
-- **15 themes** - dark, light, or make your own
-- **Notifications** - browser + sound alerts when agents finish
-
-## Docs
-
-Guides, agent setup, plugin development: **[docs.clideck.dev](https://docs.clideck.dev)**
-
-## Acknowledgments
-
-Built with [xterm.js](https://xtermjs.org/).
+Autopilot was removed because agents already have sub-agents; mobile control was
+removed because harnesses provide their own remote access.
 
 ## License
 
-MIT - see [LICENSE](LICENSE).
+[MIT](LICENSE)
