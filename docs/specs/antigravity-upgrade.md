@@ -93,4 +93,8 @@ Rollback stops v2, restores the previous unit/launcher, and restarts v1 against 
 untouched `~/.clideck`. Preserve v2 data separately; do not copy its registry back
 into v1. See [recovery limits](../../SESSION-BACKUP.md). Browser proof through the
 existing authenticated Cloudflare route is a separate post-promotion acceptance;
-a private rehearsal does not certify live delivery.
+a private rehearsal does not certify live delivery. The native v2 origin guard
+currently rejects the existing public hostname's WebSocket Origin/Host (HTTP 401),
+although the loopback UI works. Keep production on the retained v1 until a scoped,
+independently reviewed compatibility change passes the authenticated public route.
+Do not disable origin checks or Cloudflare Access to make promotion pass.
