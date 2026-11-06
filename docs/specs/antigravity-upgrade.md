@@ -97,6 +97,17 @@ a private rehearsal does not certify live delivery. Keep production on the retai
 v1 until the trusted-public-route change is independently reviewed and passes the
 authenticated public route. Do not disable origin checks or Cloudflare Access.
 
+## Delivery status
+
+The independently approved corrected source is prepared for promotion; production
+remains on the retained V1 1.31.27 unit. The public test browser reaches Cloudflare
+Access login and has no saved vault login, so authenticated public UI/WSS acceptance
+is blocked. Do not stop V1 or refresh migration checkpoints until the operator signs
+in to `https://clideck.nimblersoft.com` inside the allocated test browser at
+`https://browsers.nimblersoft.com/slots/qa-1` (Take over, authenticate, then Resume
+agent). Re-observe that browser and verify authentication before promotion. The
+corrected package and separate V2 data remain retained; no live upgrade is claimed.
+
 ## Trusted public route
 
 The native loopback guard rejects the existing tunnel's matching public Origin/Host
