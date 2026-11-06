@@ -1,13 +1,35 @@
+// Spec: docs/specs/antigravity-upgrade.md#trusted-public-route
 const { isIP } = require('net');
 
-function isAllowedWebSocketOrigin(origin, host, bindHost) {
-  if (!origin) return true;
-  if (typeof origin !== 'string' || typeof host !== 'string' || !host.trim()) return false;
+// Spec: docs/specs/antigravity-upgrade.md#trusted-public-route
+function validateTrustedOrigin(origin, bindHost) {
+  if (origin === undefined) return;
   try {
     const parsed = new URL(origin);
-    return (parsed.protocol === 'http:' || parsed.protocol === 'https:')
-      && parsed.host.toLowerCase() === host.trim().toLowerCase()
-      && (!isLoopbackHost(bindHost) || isLoopbackHost(parsed.hostname));
+    if (typeof origin === 'string' && parsed.origin === origin
+      && parsed.protocol === 'https:' && !isLoopbackHost(parsed.hostname)
+      && isLoopbackHost(bindHost)) return;
+  } catch {}
+  throw new Error('trusted-origin must be a canonical public HTTPS origin on a loopback listener.');
+}
+
+// Spec: docs/specs/antigravity-upgrade.md#trusted-public-route
+function isAllowedWebSocketOrigin(origin, host, bindHost, trustedOrigin, remoteAddress) {
+  if (typeof host !== 'string' || !host) return false;
+  try {
+    const authority = new URL(`http://${host}`);
+    if (authority.host !== host.toLowerCase()) return false;
+    const publicRoute = trustedOrigin !== undefined
+      && isLoopbackHost(bindHost) && isLoopbackAddress(remoteAddress)
+      && host.toLowerCase() === new URL(trustedOrigin).host;
+    if (isLoopbackHost(bindHost) && !isLoopbackHost(authority.hostname) && !publicRoute) return false;
+    if (origin === undefined) return true; // Originless native CLI; Host is still checked.
+    if (typeof origin !== 'string') return false;
+    const parsed = new URL(origin);
+    return parsed.origin === origin
+      && (parsed.protocol === 'http:' || parsed.protocol === 'https:')
+      && parsed.host === host.toLowerCase()
+      && (!publicRoute || origin === trustedOrigin);
   } catch {
     return false;
   }
@@ -25,4 +47,4 @@ function isLoopbackAddress(address) {
     || value.startsWith('127.') || value.startsWith('::ffff:127.');
 }
 
-module.exports = { isAllowedWebSocketOrigin, isLoopbackAddress, isLoopbackHost };
+module.exports = { isAllowedWebSocketOrigin, isLoopbackAddress, isLoopbackHost, validateTrustedOrigin };

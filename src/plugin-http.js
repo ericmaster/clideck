@@ -26,6 +26,8 @@ function readJson(req, limit = 100 * 1024) {
 class PluginHttp {
   constructor(options) {
     this.host = options.host;
+    // Spec: docs/specs/antigravity-upgrade.md#trusted-public-route
+    this.trustedOrigin = options.trustedOrigin;
     this.manager = options.manager;
     this.persistence = options.persistence;
     this.sessions = options.sessions;
@@ -36,7 +38,9 @@ class PluginHttp {
       sendJson(res, 403, { ok: false, error: 'local_only' });
       return false;
     }
-    if (!isAllowedWebSocketOrigin(req.headers.origin, req.headers.host, this.host)) {
+    // Spec: docs/specs/antigravity-upgrade.md#trusted-public-route
+    if (!isAllowedWebSocketOrigin(req.headers.origin, req.headers.host, this.host,
+      this.trustedOrigin, req.socket?.remoteAddress)) {
       sendJson(res, 403, { ok: false, error: 'origin_forbidden' });
       return false;
     }

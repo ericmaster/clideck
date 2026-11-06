@@ -35,7 +35,7 @@ const {
   parsePromptRequest,
 } = require('./prompt-coordinator');
 const { getProvider, listProviders } = require('./providers');
-const { isAllowedWebSocketOrigin, isLoopbackAddress, isLoopbackHost } = require('./security');
+const { isAllowedWebSocketOrigin, isLoopbackAddress, isLoopbackHost, validateTrustedOrigin } = require('./security');
 const { listSessionAgents, resolveLiveCaller } = require('./session-agents');
 const { servePluginStatic, serveStatic } = require('./static');
 const { ServerLock } = require('./server-lock');
@@ -108,6 +108,9 @@ function sendPromptResult(res, result) {
 class HeadlessServer {
   constructor(options = {}) {
     this.host = options.host || '127.0.0.1';
+    // Spec: docs/specs/antigravity-upgrade.md#trusted-public-route
+    validateTrustedOrigin(options.trustedOrigin, this.host);
+    this.trustedOrigin = options.trustedOrigin;
     this.port = Number(options.port ?? 4000);
     this.cwd = options.cwd || process.cwd();
     this.commands = {
@@ -171,6 +174,7 @@ class HeadlessServer {
     });
     this.pluginHttp = new PluginHttp({
       host: this.host,
+      trustedOrigin: this.trustedOrigin,
       manager: this.pluginManager,
       persistence: this.persistence,
       sessions: this.sessions,
@@ -185,9 +189,7 @@ class HeadlessServer {
     this.webSocketServer = new WebSocketServer({
       server: this.httpServer,
       maxPayload: MAX_CONTROL_BYTES,
-      verifyClient: ({ origin, req }) => (
-        isAllowedWebSocketOrigin(origin, req.headers.host, this.host)
-      ),
+      verifyClient: ({ req }) => this.isAllowedOrigin(req),
     });
     this.webSocketServer.on('connection', (socket) => this.handleConnection(socket));
   }
@@ -1357,11 +1359,22 @@ class HeadlessServer {
     }
   }
 
+  // Spec: docs/specs/antigravity-upgrade.md#trusted-public-route
+  isAllowedOrigin(req) {
+    return req.headers['sec-fetch-site'] !== 'cross-site'
+      && isAllowedWebSocketOrigin(req.headers.origin, req.headers.host, this.host,
+        this.trustedOrigin, req.socket?.remoteAddress);
+  }
+
   async handleHttp(req, res) {
+    // Spec: docs/specs/antigravity-upgrade.md#trusted-public-route
+    if (!this.isAllowedOrigin(req)) {
+      sendJson(res, 403, { error: 'origin_forbidden' }); return;
+    }
     const pathname = String(req.url || '').split('?')[0];
     if (pathname === '/api/tasks' || pathname === '/api/tasks/stop') {
       res.setHeader('Cache-Control', 'no-store');
-      if (!isAllowedWebSocketOrigin(req.headers.origin, req.headers.host, this.host)
+      if (!this.isAllowedOrigin(req)
         || req.headers['sec-fetch-site'] === 'cross-site') {
         sendJson(res, 403, { error: 'origin_forbidden' }); return;
       }
@@ -1385,7 +1398,7 @@ class HeadlessServer {
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('X-Content-Type-Options', 'nosniff');
       if (!isLoopbackAddress(req.socket?.remoteAddress)
-        || !isAllowedWebSocketOrigin(req.headers.origin, req.headers.host, this.host)
+        || !this.isAllowedOrigin(req)
         || req.headers['sec-fetch-site'] === 'cross-site') {
         sendJson(res, 403, { error: 'local_only' });
         return;
@@ -1421,7 +1434,7 @@ class HeadlessServer {
     }
     if (req.method === 'GET' && pathname === '/api/session/backup') {
       if (!isLoopbackAddress(req.socket?.remoteAddress)
-        || !isAllowedWebSocketOrigin(req.headers.origin, req.headers.host, this.host)
+        || !this.isAllowedOrigin(req)
         || req.headers['sec-fetch-site'] === 'cross-site') {
         sendJson(res, 403, { error: 'local_only' });
         return;
@@ -1513,7 +1526,7 @@ class HeadlessServer {
       sendJson(res, 403, { ok: false, error: 'local_only' });
       return;
     }
-    if (!isAllowedWebSocketOrigin(req.headers.origin, req.headers.host, this.host)) {
+    if (!this.isAllowedOrigin(req)) {
       sendJson(res, 403, { ok: false, error: 'origin_forbidden' });
       return;
     }
@@ -1606,7 +1619,7 @@ class HeadlessServer {
       sendJson(res, 403, { ok: false, error: 'local_only' });
       return;
     }
-    if (!isAllowedWebSocketOrigin(req.headers.origin, req.headers.host, this.host)) {
+    if (!this.isAllowedOrigin(req)) {
       sendJson(res, 403, { ok: false, error: 'origin_forbidden' });
       return;
     }
@@ -1645,7 +1658,7 @@ class HeadlessServer {
       sendJson(res, 403, { ok: false, error: 'local_only' });
       return;
     }
-    if (!isAllowedWebSocketOrigin(req.headers.origin, req.headers.host, this.host)) {
+    if (!this.isAllowedOrigin(req)) {
       sendJson(res, 403, { ok: false, error: 'origin_forbidden' });
       return;
     }
@@ -1707,7 +1720,7 @@ class HeadlessServer {
       sendJson(res, 403, { ok: false, error: 'local_only' });
       return;
     }
-    if (!isAllowedWebSocketOrigin(req.headers.origin, req.headers.host, this.host)) {
+    if (!this.isAllowedOrigin(req)) {
       sendJson(res, 403, { ok: false, error: 'origin_forbidden' });
       return;
     }
@@ -1763,7 +1776,7 @@ class HeadlessServer {
       sendJson(res, 403, { ok: false, error: 'local_only' });
       return;
     }
-    if (!isAllowedWebSocketOrigin(req.headers.origin, req.headers.host, this.host)) {
+    if (!this.isAllowedOrigin(req)) {
       sendJson(res, 403, { ok: false, error: 'origin_forbidden' });
       return;
     }
@@ -1851,7 +1864,7 @@ class HeadlessServer {
       res.writeHead(403).end();
       return;
     }
-    if (!isAllowedWebSocketOrigin(req.headers.origin, req.headers.host, this.host)) {
+    if (!this.isAllowedOrigin(req)) {
       res.writeHead(403).end();
       return;
     }
@@ -1938,7 +1951,8 @@ class HeadlessServer {
 
 function parseArgs(argv, env = process.env) {
   const options = {};
-  const flags = { '--port': 'port', '--host': 'host', '--cwd': 'cwd', '--command': 'command', '--data-dir': 'dataDir' };
+  // Spec: docs/specs/antigravity-upgrade.md#trusted-public-route
+  const flags = { '--port': 'port', '--host': 'host', '--cwd': 'cwd', '--command': 'command', '--data-dir': 'dataDir', '--trusted-origin': 'trustedOrigin' };
   for (let index = 0; index < argv.length; index += 1) {
     const [flag, ...inline] = argv[index].split('=');
     if (!flags[flag]) throw new Error(`Unknown option: ${flag}`);
@@ -1982,6 +1996,9 @@ async function main(argv = process.argv.slice(2), env = process.env) {
   if (!isLoopbackHost(host)) {
     throw new Error(`CliDeck v2 is localhost-only; refusing non-loopback host "${host}".`);
   }
+  // Spec: docs/specs/antigravity-upgrade.md#trusted-public-route
+  // Reject configuration before the lock creates storage or legacy migration runs.
+  validateTrustedOrigin(options.trustedOrigin, host);
   const freshInstall = !existsSync(options.dataDir || DEFAULT_DATA_DIR);
   const lock = new ServerLock({ dataDir: options.dataDir || DEFAULT_DATA_DIR });
   const acquired = lock.acquire({ host, port, url: serverUrl(host, port) });

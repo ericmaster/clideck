@@ -93,8 +93,61 @@ Rollback stops v2, restores the previous unit/launcher, and restarts v1 against 
 untouched `~/.clideck`. Preserve v2 data separately; do not copy its registry back
 into v1. See [recovery limits](../../SESSION-BACKUP.md). Browser proof through the
 existing authenticated Cloudflare route is a separate post-promotion acceptance;
-a private rehearsal does not certify live delivery. The native v2 origin guard
-currently rejects the existing public hostname's WebSocket Origin/Host (HTTP 401),
-although the loopback UI works. Keep production on the retained v1 until a scoped,
-independently reviewed compatibility change passes the authenticated public route.
-Do not disable origin checks or Cloudflare Access to make promotion pass.
+a private rehearsal does not certify live delivery. Keep production on the retained
+v1 until the trusted-public-route change is independently reviewed and passes the
+authenticated public route. Do not disable origin checks or Cloudflare Access.
+
+## Trusted public route
+
+The native loopback guard rejects the existing tunnel's matching public Origin/Host
+with WebSocket HTTP 401. There is no upstream trusted-origin option in this version.
+Add one opt-in `--trusted-origin https://clideck.nimblersoft.com` startup option
+(`HeadlessServer.trustedOrigin` for embedding); absent configuration stays local-only.
+Accept only a canonical HTTPS origin without credentials, path, query, fragment or
+loopback hostname. Invalid or empty configuration fails in the actual CLI before
+lock acquisition, storage initialization, legacy migration or provisioning; neither
+default nor explicit data roots may be created or changed on rejection. The bind
+address must remain loopback when the option is set. Accept the flag first or after
+other startup options, including inline `--trusted-origin=<origin>`. Preserve the
+native parser policy: missing/empty values fail and repeated options use the last
+value, which must pass validation before side effects.
+
+The shared HTTP/WebSocket policy must require a valid Host even without Origin.
+Only a loopback Host, or the configured public authority arriving from a loopback
+socket peer, is eligible. A present Origin must be a canonical HTTP(S) origin that
+matches Host exactly (case-normalized Host); a public Origin must equal the single
+configured HTTPS origin. Reject empty, null, malformed, credential-bearing and
+path-bearing Origins, foreign origins, mismatched authorities/ports/schemes,
+DNS-rebinding Hosts, and `Sec-Fetch-Site: cross-site`. Do not use Forwarded or
+X-Forwarded-Host to authorize requests. Apply the gate before HTTP routing, including
+plugin mutations, and use the same policy in existing endpoint-specific guards.
+Originless CLI requests remain supported only with an eligible Host.
+
+This is origin/Host validation, not authentication: a local process can forge these
+headers, as under the existing loopback trust model. The public route still requires
+Cloudflare Access; never expose the listener directly. The existing local tunnel ingress in
+`~/.cloudflared/config.yml` routes `clideck.nimblersoft.com` to
+`http://127.0.0.1:4000` without an HTTP Host override. The company authority is
+`/home/ericmaster/nimbler-ops/docs/architecture/network-topology.md` in the separate
+company checkout (not a package dependency). No ingress, Access,
+credentials or global packages change. An authenticated public page targeting the
+local authority must still be rejected; public-route permission cannot authorize
+remote-page-to-loopback requests.
+
+Run `node --test tests/public-origin-cli.test.js` for actual packaged-entrypoint
+rejection with private synthetic legacy HOME, unchanged directory metadata/content
+and absent migration/lock writes, plus bounded first-option/reordered startup and
+shutdown. Run `node --test tests/public-origin.test.js` for default rejection, explicit
+configuration validation, the unit peer-boundary checks, and real HTTP/WS requests
+through an isolated synthetic cookie-authenticated loopback proxy. The positive
+case must change WS 401 to 101, allow public HTTP/plugin reads and a backup mutation,
+while unauthenticated proxy access and the attack matrix fail. This proves the app's
+header policy behind a local authenticated proxy, not actual Cloudflare authentication
+or a logged-in public browser. Live authenticated browser proof remains a separate
+post-approval gate; the login wall is not proof of success.
+
+After independent approval only, append the exact `--trusted-origin` option to the
+reviewed V2 loopback launch command without changing the existing route or Access.
+Keep the untouched V1 checkpoint/launcher for rollback as above; remove this option
+when reverting to V1. A failed public acceptance requires rollback, not a wildcard
+origin or relaxed authentication.

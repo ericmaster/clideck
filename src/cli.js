@@ -591,7 +591,8 @@ async function runAnnotate(args, env, io) {
 }
 
 async function run(args, env = process.env, io = process) {
-  if (args.length === 0 || ['--port', '--host', '--data-dir', '--cwd', '--command'].includes(args[0].split('=')[0])) {
+  // Spec: docs/specs/antigravity-upgrade.md#trusted-public-route
+  if (args.length === 0 || ['--port', '--host', '--data-dir', '--cwd', '--command', '--trusted-origin'].includes(args[0].split('=')[0])) {
     return require('./server').main(args, env);
   }
   if (args.length === 1 && ['--version', '-v'].includes(args[0])) {
